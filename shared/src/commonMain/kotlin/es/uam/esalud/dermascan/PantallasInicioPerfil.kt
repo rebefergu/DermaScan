@@ -1,7 +1,5 @@
 package es.uam.esalud.dermascan
 
-
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -102,12 +100,12 @@ fun InicioScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = "Recordatorios de revisión (Próximamente en V2.0)",
+                    text = "Recordatorios de revisión",
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.secondary,
                 )
                 Text(
-                    text = "En la próxima versión podrás programar avisos periódicos para revisar tus zonas registradas.",
+                    text = "Próximamente podrás programar avisos periódicos para revisar tus zonas registradas.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -116,7 +114,10 @@ fun InicioScreen(
 }
 
 @Composable
-fun PerfilScreen() {
+fun PerfilScreen(
+    usuarioActual: String,
+    onCerrarSesion: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -140,15 +141,22 @@ fun PerfilScreen() {
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    text = "Cuenta de demostración (Versión 1.0)",
+                    text = "Sesión activa",
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text("Usuario: Invitado / Modo local de prueba")
+                Text("Cuenta: $usuarioActual")
                 Text(
-                    text = "Nota: El inicio de sesión y almacenamiento privado en la nube con Firebase se incorporarán en la V2.0.",
+                    text = "Modo local de prueba activado.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+        }
+
+        OutlinedButton(
+            onClick = onCerrarSesion,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Cerrar sesión / Volver a Bienvenida")
         }
 
         HorizontalDivider()
@@ -158,7 +166,7 @@ fun PerfilScreen() {
             style = MaterialTheme.typography.titleMedium,
         )
         Text(
-            text = "En esta versión de prototipo (V1.0) solo se emplean datos y fotografías ficticias almacenadas localmente en memoria. No introduzcas datos clínicos reales ni fotografías identificables.",
+            text = "En este entorno de demostración solo se emplean datos y fotografías ficticias almacenadas localmente en memoria. No introduzcas datos clínicos reales ni fotografías identificables.",
             style = MaterialTheme.typography.bodyMedium,
         )
 
