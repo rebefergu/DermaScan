@@ -37,6 +37,7 @@ enum class Pantalla(val titulo: String) {
 fun App() {
     MaterialTheme(colorScheme = DermaColors) {
         var actual by remember { mutableStateOf(Pantalla.INICIO) }
+        var categoriaSeleccionada by remember { mutableStateOf<Categoria?>(null) }
 
         Scaffold(
             bottomBar = {
@@ -44,7 +45,10 @@ fun App() {
                     Pantalla.entries.forEach { pantalla ->
                         NavigationBarItem(
                             selected = actual == pantalla,
-                            onClick = { actual = pantalla },
+                            onClick = {
+                                actual = pantalla
+                                categoriaSeleccionada = null
+                            },
                             icon = {},
                             label = { Text(pantalla.titulo) },
                         )
@@ -52,15 +56,26 @@ fun App() {
                 }
             },
         ) { padding ->
-            Box(
-                modifier = Modifier.padding(padding).fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "Pantalla: ${actual.titulo}",
-                    style = MaterialTheme.typography.headlineMedium,
-                )
+            Box(Modifier.padding(padding).fillMaxSize()) {
+                when (actual) {
+                    Pantalla.INICIO -> {
+                        val categoria = categoriaSeleccionada
+                        if (categoria == null) {
+                            CategoriasScreen(onSeleccionar = { categoriaSeleccionada = it })
+                        } else {
+                            FichaScreen(categoria, onVolver = { categoriaSeleccionada = null })
+                        }
+                    }
+                    else -> Marcador(actual.titulo)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun Marcador(titulo: String) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text("Pantalla: $titulo", style = MaterialTheme.typography.headlineMedium)
     }
 }
