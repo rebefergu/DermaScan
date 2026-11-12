@@ -1,8 +1,14 @@
 package es.uam.esalud.dermascan
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -11,19 +17,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.fillMaxWidth
 
 private val DermaColors = lightColorScheme(
     primary = Color(0xFF2E9E7E),
@@ -45,8 +46,8 @@ fun App() {
     MaterialTheme(colorScheme = DermaColors) {
         var actual by remember { mutableStateOf(Pantalla.INICIO) }
         var categoriaSeleccionada by remember { mutableStateOf<Categoria?>(null) }
-        val registros = remember { mutableStateListOf<Registro>() }
-        var siguienteId by remember { mutableStateOf(1) }
+        val registros = remember { mutableStateListOf<Registro>().apply { addAll(registrosDemo) } }
+        var siguienteId by remember { mutableStateOf(3) }
         var registroSeleccionado by remember { mutableStateOf<Registro?>(null) }
 
         Scaffold(
@@ -77,17 +78,11 @@ fun App() {
                             FichaScreen(categoria, onVolver = { categoriaSeleccionada = null })
                         }
                     }
+
                     Pantalla.REGISTRAR -> {
                         PantallaRegistro(
-                            onGuardar = { fecha, zona, sintomas, notas ->
-                                val nuevoRegistro = Registro(
-                                    id = siguienteId,
-                                    fecha = fecha,
-                                    zonaCorporal = zona,
-                                    sintomas = sintomas,
-                                    notas = notas,
-                                )
-
+                            siguienteId = siguienteId,
+                            onGuardar = { nuevoRegistro ->
                                 registros.add(0, nuevoRegistro)
                                 siguienteId++
                                 actual = Pantalla.HISTORIAL
@@ -102,6 +97,11 @@ fun App() {
                             DetalleRegistro(
                                 registro = seleccionado,
                                 onVolver = { registroSeleccionado = null },
+                                onVerFicha = { categoria ->
+                                    registroSeleccionado = null
+                                    categoriaSeleccionada = categoria
+                                    actual = Pantalla.INICIO
+                                },
                             )
                         } else {
                             Column(
@@ -128,7 +128,7 @@ fun App() {
                                                 .clickable {
                                                     registroSeleccionado = registro
                                                 }
-                                                .padding(vertical = 16.dp),
+                                                .padding(vertical = 14.dp),
                                         ) {
                                             Text(
                                                 text = "${registro.fecha} · ${registro.zonaCorporal}",
@@ -136,16 +136,25 @@ fun App() {
                                             )
 
                                             Text(
+                                                text = registro.categoriaRelacionada,
+                                                color = MaterialTheme.colorScheme.secondary,
+                                                style = MaterialTheme.typography.labelMedium,
+                                            )
+
+                                            Text(
                                                 text = registro.sintomas,
                                                 maxLines = 2,
+                                                modifier = Modifier.padding(top = 4.dp),
                                             )
 
                                             Text(
                                                 text = "Ver detalle →",
                                                 color = MaterialTheme.colorScheme.primary,
                                                 style = MaterialTheme.typography.labelLarge,
+                                                modifier = Modifier.padding(top = 4.dp),
                                             )
                                         }
+                                        HorizontalDivider()
                                     }
                                 }
                             }
