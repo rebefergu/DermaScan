@@ -22,6 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
 
 private val DermaColors = lightColorScheme(
     primary = Color(0xFF2E9E7E),
@@ -45,6 +47,7 @@ fun App() {
         var categoriaSeleccionada by remember { mutableStateOf<Categoria?>(null) }
         val registros = remember { mutableStateListOf<Registro>() }
         var siguienteId by remember { mutableStateOf(1) }
+        var registroSeleccionado by remember { mutableStateOf<Registro?>(null) }
 
         Scaffold(
             bottomBar = {
@@ -55,6 +58,7 @@ fun App() {
                             onClick = {
                                 actual = pantalla
                                 categoriaSeleccionada = null
+                                registroSeleccionado = null
                             },
                             icon = {},
                             label = { Text(pantalla.titulo) },
@@ -92,37 +96,55 @@ fun App() {
                     }
 
                     Pantalla.HISTORIAL -> {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(16.dp),
-                        ) {
-                            Text(
-                                text = "Mis registros",
-                                style = MaterialTheme.typography.headlineMedium,
+                        val seleccionado = registroSeleccionado
+
+                        if (seleccionado != null) {
+                            DetalleRegistro(
+                                registro = seleccionado,
+                                onVolver = { registroSeleccionado = null },
                             )
-
-                            if (registros.isEmpty()) {
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(16.dp),
+                            ) {
                                 Text(
-                                    text = "Todavía no tienes registros. Añade uno desde Registrar.",
-                                    modifier = Modifier.padding(top = 16.dp),
+                                    text = "Mis registros",
+                                    style = MaterialTheme.typography.headlineMedium,
                                 )
-                            } else {
-                                registros.forEach { registro ->
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(vertical = 12.dp),
-                                    ) {
-                                        Text(
-                                            text = "${registro.fecha} · ${registro.zonaCorporal}",
-                                            style = MaterialTheme.typography.titleMedium,
-                                        )
-                                        Text("Observaciones: ${registro.sintomas}")
 
-                                        if (registro.notas.isNotBlank()) {
-                                            Text("Notas: ${registro.notas}")
+                                if (registros.isEmpty()) {
+                                    Text(
+                                        text = "Todavía no tienes registros. Añade uno desde Registrar.",
+                                        modifier = Modifier.padding(top = 16.dp),
+                                    )
+                                } else {
+                                    registros.forEach { registro ->
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    registroSeleccionado = registro
+                                                }
+                                                .padding(vertical = 16.dp),
+                                        ) {
+                                            Text(
+                                                text = "${registro.fecha} · ${registro.zonaCorporal}",
+                                                style = MaterialTheme.typography.titleMedium,
+                                            )
+
+                                            Text(
+                                                text = registro.sintomas,
+                                                maxLines = 2,
+                                            )
+
+                                            Text(
+                                                text = "Ver detalle →",
+                                                color = MaterialTheme.colorScheme.primary,
+                                                style = MaterialTheme.typography.labelLarge,
+                                            )
                                         }
                                     }
                                 }
