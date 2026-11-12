@@ -17,6 +17,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.unit.dp
 
 private val DermaColors = lightColorScheme(
     primary = Color(0xFF2E9E7E),
@@ -38,6 +43,8 @@ fun App() {
     MaterialTheme(colorScheme = DermaColors) {
         var actual by remember { mutableStateOf(Pantalla.INICIO) }
         var categoriaSeleccionada by remember { mutableStateOf<Categoria?>(null) }
+        val registros = remember { mutableStateListOf<Registro>() }
+        var siguienteId by remember { mutableStateOf(1) }
 
         Scaffold(
             bottomBar = {
@@ -66,7 +73,64 @@ fun App() {
                             FichaScreen(categoria, onVolver = { categoriaSeleccionada = null })
                         }
                     }
-                    else -> Marcador(actual.titulo)
+                    Pantalla.REGISTRAR -> {
+                        PantallaRegistro(
+                            onGuardar = { fecha, zona, sintomas, notas ->
+                                val nuevoRegistro = Registro(
+                                    id = siguienteId,
+                                    fecha = fecha,
+                                    zonaCorporal = zona,
+                                    sintomas = sintomas,
+                                    notas = notas,
+                                )
+
+                                registros.add(0, nuevoRegistro)
+                                siguienteId++
+                                actual = Pantalla.HISTORIAL
+                            },
+                        )
+                    }
+
+                    Pantalla.HISTORIAL -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(16.dp),
+                        ) {
+                            Text(
+                                text = "Mis registros",
+                                style = MaterialTheme.typography.headlineMedium,
+                            )
+
+                            if (registros.isEmpty()) {
+                                Text(
+                                    text = "Todavía no tienes registros. Añade uno desde Registrar.",
+                                    modifier = Modifier.padding(top = 16.dp),
+                                )
+                            } else {
+                                registros.forEach { registro ->
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(vertical = 12.dp),
+                                    ) {
+                                        Text(
+                                            text = "${registro.fecha} · ${registro.zonaCorporal}",
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
+                                        Text("Observaciones: ${registro.sintomas}")
+
+                                        if (registro.notas.isNotBlank()) {
+                                            Text("Notas: ${registro.notas}")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Pantalla.PERFIL -> Marcador(actual.titulo)
                 }
             }
         }
