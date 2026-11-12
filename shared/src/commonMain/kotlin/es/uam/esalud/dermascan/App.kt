@@ -14,6 +14,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,7 +22,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -45,6 +45,7 @@ enum class Pantalla(val titulo: String) {
 fun App() {
     MaterialTheme(colorScheme = DermaColors) {
         var actual by remember { mutableStateOf(Pantalla.INICIO) }
+        var viendoCategorias by remember { mutableStateOf(false) }
         var categoriaSeleccionada by remember { mutableStateOf<Categoria?>(null) }
         val registros = remember { mutableStateListOf<Registro>().apply { addAll(registrosDemo) } }
         var siguienteId by remember { mutableStateOf(3) }
@@ -58,6 +59,7 @@ fun App() {
                             selected = actual == pantalla,
                             onClick = {
                                 actual = pantalla
+                                viendoCategorias = false
                                 categoriaSeleccionada = null
                                 registroSeleccionado = null
                             },
@@ -72,10 +74,34 @@ fun App() {
                 when (actual) {
                     Pantalla.INICIO -> {
                         val categoria = categoriaSeleccionada
-                        if (categoria == null) {
-                            CategoriasScreen(onSeleccionar = { categoriaSeleccionada = it })
-                        } else {
-                            FichaScreen(categoria, onVolver = { categoriaSeleccionada = null })
+                        when {
+                            categoria != null -> {
+                                FichaScreen(
+                                    categoria = categoria,
+                                    onVolver = { categoriaSeleccionada = null },
+                                )
+                            }
+                            viendoCategorias -> {
+                                Column(Modifier.fillMaxSize()) {
+                                    TextButton(
+                                        onClick = { viendoCategorias = false },
+                                        modifier = Modifier.padding(start = 8.dp, top = 8.dp),
+                                    ) {
+                                        Text("← Volver a Inicio")
+                                    }
+                                    CategoriasScreen(
+                                        onSeleccionar = { categoriaSeleccionada = it },
+                                    )
+                                }
+                            }
+                            else -> {
+                                InicioScreen(
+                                    totalRegistros = registros.size,
+                                    onIrRegistrar = { actual = Pantalla.REGISTRAR },
+                                    onIrCategorias = { viendoCategorias = true },
+                                    onIrHistorial = { actual = Pantalla.HISTORIAL },
+                                )
+                            }
                         }
                     }
 
@@ -99,6 +125,7 @@ fun App() {
                                 onVolver = { registroSeleccionado = null },
                                 onVerFicha = { categoria ->
                                     registroSeleccionado = null
+                                    viendoCategorias = true
                                     categoriaSeleccionada = categoria
                                     actual = Pantalla.INICIO
                                 },
@@ -161,16 +188,11 @@ fun App() {
                         }
                     }
 
-                    Pantalla.PERFIL -> Marcador(actual.titulo)
+                    Pantalla.PERFIL -> {
+                        PerfilScreen()
+                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun Marcador(titulo: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("Pantalla: $titulo", style = MaterialTheme.typography.headlineMedium)
     }
 }
