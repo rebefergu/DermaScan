@@ -1,48 +1,65 @@
 package es.uam.esalud.dermascan
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.graphics.Color
 
-import dermascan.shared.generated.resources.Res
-import dermascan.shared.generated.resources.compose_multiplatform
+private val DermaColors = lightColorScheme(
+    primary = Color(0xFF2E9E7E),
+    secondary = Color(0xFF5B8DEF),
+    background = Color.White,
+    surface = Color.White,
+    primaryContainer = Color(0xFFD9F4EA),
+)
+
+enum class Pantalla(val titulo: String) {
+    INICIO("Inicio"),
+    REGISTRAR("Registrar"),
+    HISTORIAL("Historial"),
+    PERFIL("Perfil"),
+}
 
 @Composable
-@Preview
 fun App() {
-    MaterialTheme {
-        var showContent by remember { mutableStateOf(false) }
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
-            }
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
+    MaterialTheme(colorScheme = DermaColors) {
+        var actual by remember { mutableStateOf(Pantalla.INICIO) }
+
+        Scaffold(
+            bottomBar = {
+                NavigationBar {
+                    Pantalla.entries.forEach { pantalla ->
+                        NavigationBarItem(
+                            selected = actual == pantalla,
+                            onClick = { actual = pantalla },
+                            icon = {},
+                            label = { Text(pantalla.titulo) },
+                        )
+                    }
                 }
+            },
+        ) { padding ->
+            Box(
+                modifier = Modifier.padding(padding).fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Pantalla: ${actual.titulo}",
+                    style = MaterialTheme.typography.headlineMedium,
+                )
             }
         }
     }
