@@ -5,6 +5,7 @@ data class Categoria(
     val descripcion: String,
     val cuidados: List<String>,
     val alarmas: List<String>,
+    val guiaAbcde: List<String> = emptyList(),
 )
 
 val categorias = listOf(
@@ -48,6 +49,13 @@ val categorias = listOf(
             "Cambios de tamaño, forma o color.",
             "Sangrado, costra o picor persistente sin causa.",
             "Un lunar que se ve distinto a todos los demás.",
+        ),
+        guiaAbcde = listOf(
+            "A - Asimetría: una mitad del lunar o mancha no es igual a la otra.",
+            "B - Bordes: bordes irregulares, desiguales, dentados o poco definidos.",
+            "C - Color: varios tonos en la misma lesión (marrón claro, oscuro, negro, rojizo o blanquecino).",
+            "D - Diámetro: tamaño superior a 6 milímetros (aproximadamente el ancho de un lápiz), aunque pueden ser menores.",
+            "E - Evolución: cualquier cambio reciente en tamaño, forma, color, relieve o aparición de picor/sangrado.",
         ),
     ),
     Categoria(

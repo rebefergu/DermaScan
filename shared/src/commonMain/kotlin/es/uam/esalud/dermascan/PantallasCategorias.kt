@@ -63,12 +63,39 @@ fun FichaScreen(categoria: Categoria, onVolver: () -> Unit) {
         Spacer(Modifier.height(20.dp))
         Text("Cuidados generales", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
-        categoria.cuidados.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+        categoria.cuidados.forEach {
+            Text("• $it", style = MaterialTheme.typography.bodyMedium)
+        }
+
+        if (categoria.guiaAbcde.isNotEmpty()) {
+            Spacer(Modifier.height(20.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                ),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = "Guía visual ABCDE de autoobservación",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    categoria.guiaAbcde.forEach { punto ->
+                        Text("• $punto", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
 
         Spacer(Modifier.height(20.dp))
         Text("⚠ Señales de alarma", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
-        categoria.alarmas.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+        categoria.alarmas.forEach {
+            Text("• $it", style = MaterialTheme.typography.bodyMedium)
+        }
 
         Spacer(Modifier.height(24.dp))
         Text(
