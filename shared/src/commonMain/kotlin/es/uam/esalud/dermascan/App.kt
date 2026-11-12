@@ -37,11 +37,11 @@ private val DermaColors = lightColorScheme(
     primaryContainer = Color(0xFFD9F4EA),
 )
 
-enum class Pantalla(val titulo: String) {
-    INICIO("Inicio"),
-    REGISTRAR("Registrar"),
-    HISTORIAL("Historial"),
-    PERFIL("Perfil"),
+enum class Pantalla(val titulo: String, val icono: String) {
+    INICIO("Inicio", "🏠"),
+    REGISTRAR("Registrar", "➕"),
+    HISTORIAL("Historial", "📋"),
+    PERFIL("Perfil", "👤"),
 }
 
 @Composable
@@ -50,12 +50,17 @@ fun App() {
         var usuarioActual by remember { mutableStateOf<String?>(null) }
         var actual by remember { mutableStateOf(Pantalla.INICIO) }
         var viendoCategorias by remember { mutableStateOf(false) }
+        var viendoRecordatorios by remember { mutableStateOf(false) }
         var categoriaSeleccionada by remember { mutableStateOf<Categoria?>(null) }
         val registros = remember { mutableStateListOf<Registro>().apply { addAll(registrosDemo) } }
         var siguienteId by remember { mutableStateOf(4) }
         var registroSeleccionado by remember { mutableStateOf<Registro?>(null) }
         var comparandoHistorial by remember { mutableStateOf(false) }
         var exportandoHistorial by remember { mutableStateOf(false) }
+
+        var recordatorioActivo by remember { mutableStateOf(false) }
+        var frecuenciaRecordatorio by remember { mutableStateOf("Mensual (30 días)") }
+        var zonaRecordatorio by remember { mutableStateOf("Lunares y manchas") }
 
         if (usuarioActual == null) {
             PantallaBienvenida(
@@ -74,12 +79,13 @@ fun App() {
                                 onClick = {
                                     actual = pantalla
                                     viendoCategorias = false
+                                    viendoRecordatorios = false
                                     categoriaSeleccionada = null
                                     registroSeleccionado = null
                                     comparandoHistorial = false
                                     exportandoHistorial = false
                                 },
-                                icon = {},
+                                icon = { Text(pantalla.icono) },
                                 label = { Text(pantalla.titulo) },
                             )
                         }
@@ -110,12 +116,26 @@ fun App() {
                                         )
                                     }
                                 }
+                                viendoRecordatorios -> {
+                                    RecordatoriosScreen(
+                                        activo = recordatorioActivo,
+                                        frecuencia = frecuenciaRecordatorio,
+                                        zonaRecordatorio = zonaRecordatorio,
+                                        onCambiarActivo = { recordatorioActivo = it },
+                                        onCambiarFrecuencia = { frecuenciaRecordatorio = it },
+                                        onCambiarZona = { zonaRecordatorio = it },
+                                        onVolver = { viendoRecordatorios = false },
+                                    )
+                                }
                                 else -> {
                                     InicioScreen(
                                         totalRegistros = registros.size,
+                                        recordatorioActivo = recordatorioActivo,
+                                        frecuenciaRecordatorio = frecuenciaRecordatorio,
                                         onIrRegistrar = { actual = Pantalla.REGISTRAR },
                                         onIrCategorias = { viendoCategorias = true },
                                         onIrHistorial = { actual = Pantalla.HISTORIAL },
+                                        onIrRecordatorios = { viendoRecordatorios = true },
                                     )
                                 }
                             }
@@ -248,6 +268,7 @@ fun App() {
                                 onCerrarSesion = {
                                     usuarioActual = null
                                     viendoCategorias = false
+                                    viendoRecordatorios = false
                                     categoriaSeleccionada = null
                                     registroSeleccionado = null
                                     comparandoHistorial = false
