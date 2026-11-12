@@ -44,6 +44,7 @@ enum class Pantalla(val titulo: String) {
 @Composable
 fun App() {
     MaterialTheme(colorScheme = DermaColors) {
+        var usuarioActual by remember { mutableStateOf<String?>(null) }
         var actual by remember { mutableStateOf(Pantalla.INICIO) }
         var viendoCategorias by remember { mutableStateOf(false) }
         var categoriaSeleccionada by remember { mutableStateOf<Categoria?>(null) }
@@ -51,145 +52,162 @@ fun App() {
         var siguienteId by remember { mutableStateOf(3) }
         var registroSeleccionado by remember { mutableStateOf<Registro?>(null) }
 
-        Scaffold(
-            bottomBar = {
-                NavigationBar {
-                    Pantalla.entries.forEach { pantalla ->
-                        NavigationBarItem(
-                            selected = actual == pantalla,
-                            onClick = {
-                                actual = pantalla
-                                viendoCategorias = false
-                                categoriaSeleccionada = null
-                                registroSeleccionado = null
-                            },
-                            icon = {},
-                            label = { Text(pantalla.titulo) },
-                        )
+        if (usuarioActual == null) {
+            PantallaBienvenida(
+                onEntrarDemo = { nombreUsuario ->
+                    usuarioActual = nombreUsuario
+                    actual = Pantalla.INICIO
+                },
+            )
+        } else {
+            Scaffold(
+                bottomBar = {
+                    NavigationBar {
+                        Pantalla.entries.forEach { pantalla ->
+                            NavigationBarItem(
+                                selected = actual == pantalla,
+                                onClick = {
+                                    actual = pantalla
+                                    viendoCategorias = false
+                                    categoriaSeleccionada = null
+                                    registroSeleccionado = null
+                                },
+                                icon = {},
+                                label = { Text(pantalla.titulo) },
+                            )
+                        }
                     }
-                }
-            },
-        ) { padding ->
-            Box(Modifier.padding(padding).fillMaxSize()) {
-                when (actual) {
-                    Pantalla.INICIO -> {
-                        val categoria = categoriaSeleccionada
-                        when {
-                            categoria != null -> {
-                                FichaScreen(
-                                    categoria = categoria,
-                                    onVolver = { categoriaSeleccionada = null },
-                                )
-                            }
-                            viendoCategorias -> {
-                                Column(Modifier.fillMaxSize()) {
-                                    TextButton(
-                                        onClick = { viendoCategorias = false },
-                                        modifier = Modifier.padding(start = 8.dp, top = 8.dp),
-                                    ) {
-                                        Text("← Volver a Inicio")
+                },
+            ) { padding ->
+                Box(Modifier.padding(padding).fillMaxSize()) {
+                    when (actual) {
+                        Pantalla.INICIO -> {
+                            val categoria = categoriaSeleccionada
+                            when {
+                                categoria != null -> {
+                                    FichaScreen(
+                                        categoria = categoria,
+                                        onVolver = { categoriaSeleccionada = null },
+                                    )
+                                }
+                                viendoCategorias -> {
+                                    Column(Modifier.fillMaxSize()) {
+                                        TextButton(
+                                            onClick = { viendoCategorias = false },
+                                            modifier = Modifier.padding(start = 8.dp, top = 8.dp),
+                                        ) {
+                                            Text("← Volver a Inicio")
+                                        }
+                                        CategoriasScreen(
+                                            onSeleccionar = { categoriaSeleccionada = it },
+                                        )
                                     }
-                                    CategoriasScreen(
-                                        onSeleccionar = { categoriaSeleccionada = it },
+                                }
+                                else -> {
+                                    InicioScreen(
+                                        totalRegistros = registros.size,
+                                        onIrRegistrar = { actual = Pantalla.REGISTRAR },
+                                        onIrCategorias = { viendoCategorias = true },
+                                        onIrHistorial = { actual = Pantalla.HISTORIAL },
                                     )
                                 }
                             }
-                            else -> {
-                                InicioScreen(
-                                    totalRegistros = registros.size,
-                                    onIrRegistrar = { actual = Pantalla.REGISTRAR },
-                                    onIrCategorias = { viendoCategorias = true },
-                                    onIrHistorial = { actual = Pantalla.HISTORIAL },
-                                )
-                            }
                         }
-                    }
 
-                    Pantalla.REGISTRAR -> {
-                        PantallaRegistro(
-                            siguienteId = siguienteId,
-                            onGuardar = { nuevoRegistro ->
-                                registros.add(0, nuevoRegistro)
-                                siguienteId++
-                                actual = Pantalla.HISTORIAL
-                            },
-                        )
-                    }
-
-                    Pantalla.HISTORIAL -> {
-                        val seleccionado = registroSeleccionado
-
-                        if (seleccionado != null) {
-                            DetalleRegistro(
-                                registro = seleccionado,
-                                onVolver = { registroSeleccionado = null },
-                                onVerFicha = { categoria ->
-                                    registroSeleccionado = null
-                                    viendoCategorias = true
-                                    categoriaSeleccionada = categoria
-                                    actual = Pantalla.INICIO
+                        Pantalla.REGISTRAR -> {
+                            PantallaRegistro(
+                                siguienteId = siguienteId,
+                                onGuardar = { nuevoRegistro ->
+                                    registros.add(0, nuevoRegistro)
+                                    siguienteId++
+                                    actual = Pantalla.HISTORIAL
                                 },
                             )
-                        } else {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(16.dp),
-                            ) {
-                                Text(
-                                    text = "Mis registros",
-                                    style = MaterialTheme.typography.headlineMedium,
+                        }
+
+                        Pantalla.HISTORIAL -> {
+                            val seleccionado = registroSeleccionado
+
+                            if (seleccionado != null) {
+                                DetalleRegistro(
+                                    registro = seleccionado,
+                                    onVolver = { registroSeleccionado = null },
+                                    onVerFicha = { categoria ->
+                                        registroSeleccionado = null
+                                        viendoCategorias = true
+                                        categoriaSeleccionada = categoria
+                                        actual = Pantalla.INICIO
+                                    },
                                 )
-
-                                if (registros.isEmpty()) {
+                            } else {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(16.dp),
+                                ) {
                                     Text(
-                                        text = "Todavía no tienes registros. Añade uno desde Registrar.",
-                                        modifier = Modifier.padding(top = 16.dp),
+                                        text = "Mis registros",
+                                        style = MaterialTheme.typography.headlineMedium,
                                     )
-                                } else {
-                                    registros.forEach { registro ->
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable {
-                                                    registroSeleccionado = registro
-                                                }
-                                                .padding(vertical = 14.dp),
-                                        ) {
-                                            Text(
-                                                text = "${registro.fecha} · ${registro.zonaCorporal}",
-                                                style = MaterialTheme.typography.titleMedium,
-                                            )
 
-                                            Text(
-                                                text = registro.categoriaRelacionada,
-                                                color = MaterialTheme.colorScheme.secondary,
-                                                style = MaterialTheme.typography.labelMedium,
-                                            )
+                                    if (registros.isEmpty()) {
+                                        Text(
+                                            text = "Todavía no tienes registros. Añade uno desde Registrar.",
+                                            modifier = Modifier.padding(top = 16.dp),
+                                        )
+                                    } else {
+                                        registros.forEach { registro ->
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        registroSeleccionado = registro
+                                                    }
+                                                    .padding(vertical = 14.dp),
+                                            ) {
+                                                Text(
+                                                    text = "${registro.fecha} · ${registro.zonaCorporal}",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                )
 
-                                            Text(
-                                                text = registro.sintomas,
-                                                maxLines = 2,
-                                                modifier = Modifier.padding(top = 4.dp),
-                                            )
+                                                Text(
+                                                    text = registro.categoriaRelacionada,
+                                                    color = MaterialTheme.colorScheme.secondary,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                )
 
-                                            Text(
-                                                text = "Ver detalle →",
-                                                color = MaterialTheme.colorScheme.primary,
-                                                style = MaterialTheme.typography.labelLarge,
-                                                modifier = Modifier.padding(top = 4.dp),
-                                            )
+                                                Text(
+                                                    text = registro.sintomas,
+                                                    maxLines = 2,
+                                                    modifier = Modifier.padding(top = 4.dp),
+                                                )
+
+                                                Text(
+                                                    text = "Ver detalle →",
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    modifier = Modifier.padding(top = 4.dp),
+                                                )
+                                            }
+                                            HorizontalDivider()
                                         }
-                                        HorizontalDivider()
                                     }
                                 }
                             }
                         }
-                    }
 
-                    Pantalla.PERFIL -> {
-                        PerfilScreen()
+                        Pantalla.PERFIL -> {
+                            PerfilScreen(
+                                usuarioActual = usuarioActual ?: "Invitado",
+                                onCerrarSesion = {
+                                    usuarioActual = null
+                                    viendoCategorias = false
+                                    categoriaSeleccionada = null
+                                    registroSeleccionado = null
+                                },
+                            )
+                        }
                     }
                 }
             }
