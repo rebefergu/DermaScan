@@ -22,6 +22,7 @@ fun DetalleRegistro(
     registro: Registro,
     onVolver: () -> Unit,
     onVerFicha: (Categoria) -> Unit,
+    onEliminar: () -> Unit,
 ) {
     val categoriaObj = categorias.find { it.nombre == registro.categoriaRelacionada }
 
@@ -81,6 +82,13 @@ fun DetalleRegistro(
 
         Text("Notas adicionales", style = MaterialTheme.typography.titleMedium)
         Text(registro.notas.ifBlank { "Sin notas adicionales." })
+
+        OutlinedButton(
+            onClick = onEliminar,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Eliminar este registro", color = MaterialTheme.colorScheme.error)
+        }
 
         Text(
             text = "Aviso sanitario: DermaScan no realiza diagnósticos ni sustituye una consulta médica. Ante síntomas urgentes, acude a urgencias.",

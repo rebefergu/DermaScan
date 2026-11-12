@@ -16,9 +16,9 @@ val registrosDemo = listOf(
         fecha = "10/11/2026",
         zonaCorporal = "Antebrazo izquierdo",
         categoriaRelacionada = "Eccemas y dermatitis",
-        sintomas = "Zona seca, ligeramente enrojecida y con picor leve tras usar un jabón nuevo.",
-        notas = "Foto tomada con luz natural junto a la ventana. Hidratada con crema sin perfume.",
-        nombreImagen = "demo_antebrazo_01.jpg",
+        sintomas = "Zona mucho menos enrojecida, sin picor y con la piel más hidratada.",
+        notas = "Foto tomada con luz natural junto a la ventana tras una semana de hidratación.",
+        nombreImagen = "demo_antebrazo_02.jpg",
     ),
     Registro(
         id = 2,
@@ -28,5 +28,14 @@ val registrosDemo = listOf(
         sintomas = "Lunar marrón uniforme de unos 4 mm, sin cambios ni molestias.",
         notas = "Registro de control mensual para vigilar evolución.",
         nombreImagen = "demo_lunar_espalda.jpg",
+    ),
+    Registro(
+        id = 3,
+        fecha = "25/10/2026",
+        zonaCorporal = "Antebrazo izquierdo",
+        categoriaRelacionada = "Eccemas y dermatitis",
+        sintomas = "Zona seca, enrojecida y con picor leve tras usar un jabón nuevo.",
+        notas = "Primer registro de seguimiento en esta zona.",
+        nombreImagen = "demo_antebrazo_01.jpg",
     ),
 )

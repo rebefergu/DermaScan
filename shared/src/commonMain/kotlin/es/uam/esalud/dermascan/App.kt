@@ -1,8 +1,10 @@
 package es.uam.esalud.dermascan
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +14,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,8 +52,10 @@ fun App() {
         var viendoCategorias by remember { mutableStateOf(false) }
         var categoriaSeleccionada by remember { mutableStateOf<Categoria?>(null) }
         val registros = remember { mutableStateListOf<Registro>().apply { addAll(registrosDemo) } }
-        var siguienteId by remember { mutableStateOf(3) }
+        var siguienteId by remember { mutableStateOf(4) }
         var registroSeleccionado by remember { mutableStateOf<Registro?>(null) }
+        var comparandoHistorial by remember { mutableStateOf(false) }
+        var exportandoHistorial by remember { mutableStateOf(false) }
 
         if (usuarioActual == null) {
             PantallaBienvenida(
@@ -71,6 +76,8 @@ fun App() {
                                     viendoCategorias = false
                                     categoriaSeleccionada = null
                                     registroSeleccionado = null
+                                    comparandoHistorial = false
+                                    exportandoHistorial = false
                                 },
                                 icon = {},
                                 label = { Text(pantalla.titulo) },
@@ -127,70 +134,108 @@ fun App() {
 
                         Pantalla.HISTORIAL -> {
                             val seleccionado = registroSeleccionado
-
-                            if (seleccionado != null) {
-                                DetalleRegistro(
-                                    registro = seleccionado,
-                                    onVolver = { registroSeleccionado = null },
-                                    onVerFicha = { categoria ->
-                                        registroSeleccionado = null
-                                        viendoCategorias = true
-                                        categoriaSeleccionada = categoria
-                                        actual = Pantalla.INICIO
-                                    },
-                                )
-                            } else {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .verticalScroll(rememberScrollState())
-                                        .padding(16.dp),
-                                ) {
-                                    Text(
-                                        text = "Mis registros",
-                                        style = MaterialTheme.typography.headlineMedium,
+                            when {
+                                seleccionado != null -> {
+                                    DetalleRegistro(
+                                        registro = seleccionado,
+                                        onVolver = { registroSeleccionado = null },
+                                        onVerFicha = { categoria ->
+                                            registroSeleccionado = null
+                                            viendoCategorias = true
+                                            categoriaSeleccionada = categoria
+                                            actual = Pantalla.INICIO
+                                        },
+                                        onEliminar = {
+                                            registros.removeAll { it.id == seleccionado.id }
+                                            registroSeleccionado = null
+                                        },
                                     )
-
-                                    if (registros.isEmpty()) {
+                                }
+                                comparandoHistorial -> {
+                                    CompararRegistrosScreen(
+                                        registros = registros,
+                                        onVolver = { comparandoHistorial = false },
+                                    )
+                                }
+                                exportandoHistorial -> {
+                                    ExportarHistorialScreen(
+                                        registros = registros,
+                                        usuarioActual = usuarioActual ?: "Invitado",
+                                        onVolver = { exportandoHistorial = false },
+                                    )
+                                }
+                                else -> {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .verticalScroll(rememberScrollState())
+                                            .padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
                                         Text(
-                                            text = "Todavía no tienes registros. Añade uno desde Registrar.",
-                                            modifier = Modifier.padding(top = 16.dp),
+                                            text = "Mis registros",
+                                            style = MaterialTheme.typography.headlineMedium,
                                         )
-                                    } else {
-                                        registros.forEach { registro ->
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clickable {
-                                                        registroSeleccionado = registro
-                                                    }
-                                                    .padding(vertical = 14.dp),
+
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            OutlinedButton(
+                                                onClick = { comparandoHistorial = true },
+                                                modifier = Modifier.weight(1f),
                                             ) {
-                                                Text(
-                                                    text = "${registro.fecha} · ${registro.zonaCorporal}",
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                )
-
-                                                Text(
-                                                    text = registro.categoriaRelacionada,
-                                                    color = MaterialTheme.colorScheme.secondary,
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                )
-
-                                                Text(
-                                                    text = registro.sintomas,
-                                                    maxLines = 2,
-                                                    modifier = Modifier.padding(top = 4.dp),
-                                                )
-
-                                                Text(
-                                                    text = "Ver detalle →",
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    modifier = Modifier.padding(top = 4.dp),
-                                                )
+                                                Text("Comparar")
                                             }
-                                            HorizontalDivider()
+                                            OutlinedButton(
+                                                onClick = { exportandoHistorial = true },
+                                                modifier = Modifier.weight(1f),
+                                            ) {
+                                                Text("Exportar resumen")
+                                            }
+                                        }
+
+                                        if (registros.isEmpty()) {
+                                            Text(
+                                                text = "Todavía no tienes registros. Añade uno desde Registrar.",
+                                                modifier = Modifier.padding(top = 16.dp),
+                                            )
+                                        } else {
+                                            registros.forEach { registro ->
+                                                Column(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clickable {
+                                                            registroSeleccionado = registro
+                                                        }
+                                                        .padding(vertical = 12.dp),
+                                                ) {
+                                                    Text(
+                                                        text = "${registro.fecha} · ${registro.zonaCorporal}",
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                    )
+
+                                                    Text(
+                                                        text = registro.categoriaRelacionada,
+                                                        color = MaterialTheme.colorScheme.secondary,
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                    )
+
+                                                    Text(
+                                                        text = registro.sintomas,
+                                                        maxLines = 2,
+                                                        modifier = Modifier.padding(top = 4.dp),
+                                                    )
+
+                                                    Text(
+                                                        text = "Ver detalle →",
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                        modifier = Modifier.padding(top = 4.dp),
+                                                    )
+                                                }
+                                                HorizontalDivider()
+                                            }
                                         }
                                     }
                                 }
@@ -205,6 +250,8 @@ fun App() {
                                     viendoCategorias = false
                                     categoriaSeleccionada = null
                                     registroSeleccionado = null
+                                    comparandoHistorial = false
+                                    exportandoHistorial = false
                                 },
                             )
                         }
