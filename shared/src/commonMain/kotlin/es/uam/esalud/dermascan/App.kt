@@ -20,18 +20,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.auth
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
 
 private val DermaColors = lightColorScheme(
     primary = Color(0xFF2E9E7E),
@@ -58,8 +60,9 @@ fun App() {
         var viendoCategorias by remember { mutableStateOf(false) }
         var viendoRecordatorios by remember { mutableStateOf(false) }
         var categoriaSeleccionada by remember { mutableStateOf<Categoria?>(null) }
-        val registros = remember { mutableStateListOf<Registro>().apply { addAll(registrosDemo) } }
-        var siguienteId by remember { mutableStateOf(4) }
+        val registros = remember { mutableStateListOf<Registro>() }
+        var siguienteId by remember { mutableStateOf(1) }
+        var errorNube by remember { mutableStateOf<String?>(null) }
         var registroSeleccionado by remember { mutableStateOf<Registro?>(null) }
         var comparandoHistorial by remember { mutableStateOf(false) }
         var exportandoHistorial by remember { mutableStateOf(false) }
@@ -67,6 +70,25 @@ fun App() {
         var recordatorioActivo by remember { mutableStateOf(false) }
         var frecuenciaRecordatorio by remember { mutableStateOf("Mensual (30 días)") }
         var zonaRecordatorio by remember { mutableStateOf("Lunares y manchas") }
+
+        // Al iniciar sesión (o reabrir la app con sesión guardada) se cargan los registros
+        LaunchedEffect(usuarioActual) {
+            registros.clear()
+            if (usuarioActual == null) return@LaunchedEffect
+            val uid = auth.currentUser?.uid
+            if (uid == null) {
+                // Modo demostración: sin nube
+                registros.addAll(registrosDemo)
+            } else {
+                try {
+                    registros.addAll(RepositorioRegistros.cargar(uid).sortedByDescending { it.id })
+                    errorNube = null
+                } catch (e: Exception) {
+                    errorNube = "No se pudieron cargar los registros: ${e.message}"
+                }
+            }
+            siguienteId = (registros.maxOfOrNull { it.id } ?: 0) + 1
+        }
 
         if (usuarioActual == null) {
             PantallaBienvenida(
@@ -154,6 +176,17 @@ fun App() {
                                     registros.add(0, nuevoRegistro)
                                     siguienteId++
                                     actual = Pantalla.HISTORIAL
+                                    val uid = auth.currentUser?.uid
+                                    if (uid != null) {
+                                        scope.launch {
+                                            try {
+                                                RepositorioRegistros.guardar(uid, nuevoRegistro)
+                                                errorNube = null
+                                            } catch (e: Exception) {
+                                                errorNube = "No se pudo guardar en la nube: ${e.message}"
+                                            }
+                                        }
+                                    }
                                 },
                             )
                         }
@@ -174,6 +207,17 @@ fun App() {
                                         onEliminar = {
                                             registros.removeAll { it.id == seleccionado.id }
                                             registroSeleccionado = null
+                                            val uid = auth.currentUser?.uid
+                                            if (uid != null) {
+                                                scope.launch {
+                                                    try {
+                                                        RepositorioRegistros.eliminar(uid, seleccionado.id)
+                                                        errorNube = null
+                                                    } catch (e: Exception) {
+                                                        errorNube = "No se pudo borrar en la nube: ${e.message}"
+                                                    }
+                                                }
+                                            }
                                         },
                                     )
                                 }
@@ -273,8 +317,13 @@ fun App() {
                                 usuarioActual = usuarioActual ?: "Invitado",
                                 onCerrarSesion = {
                                     scope.launch {
-                                        auth.signOut()
+                                        try {
+                                            auth.signOut()
+                                        } catch (_: Exception) {
+                                            // En modo demo no hay sesión de Firebase que cerrar
+                                        }
                                         usuarioActual = null
+                                        actual = Pantalla.INICIO
                                         viendoCategorias = false
                                         viendoRecordatorios = false
                                         categoriaSeleccionada = null
@@ -283,9 +332,18 @@ fun App() {
                                         exportandoHistorial = false
                                     }
                                 },
-                                },
                             )
                         }
+                    }
+
+                    errorNube?.let { mensaje ->
+                        Text(
+                            text = mensaje,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(8.dp),
+                        )
                     }
                 }
             }
