@@ -3,8 +3,11 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
-}
+    id("com.google.gms.google-services") version "4.4.2" apply false
+    id("com.google.gms.google-services")
+    kotlin("plugin.serialization")
 
+}
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_11
@@ -12,11 +15,14 @@ kotlin {
 }
 dependencies {
     implementation(project(":shared"))
+    implementation("dev.gitlive:firebase-auth:2.4.0")
+    implementation("dev.gitlive:firebase-firestore:2.4.0")
 
     implementation(libs.androidx.activity.compose)
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
+
 }
 
 android {

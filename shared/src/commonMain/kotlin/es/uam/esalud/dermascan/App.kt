@@ -28,6 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import dev.gitlive.firebase.Firebase
+import dev.gitlive.firebase.auth.auth
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 
 private val DermaColors = lightColorScheme(
     primary = Color(0xFF2E9E7E),
@@ -47,7 +51,9 @@ enum class Pantalla(val titulo: String, val icono: String) {
 @Composable
 fun App() {
     MaterialTheme(colorScheme = DermaColors) {
-        var usuarioActual by remember { mutableStateOf<String?>(null) }
+        val auth = remember { Firebase.auth }
+        val scope = rememberCoroutineScope()
+        var usuarioActual by remember { mutableStateOf(auth.currentUser?.email) }
         var actual by remember { mutableStateOf(Pantalla.INICIO) }
         var viendoCategorias by remember { mutableStateOf(false) }
         var viendoRecordatorios by remember { mutableStateOf(false) }
@@ -266,13 +272,17 @@ fun App() {
                             PerfilScreen(
                                 usuarioActual = usuarioActual ?: "Invitado",
                                 onCerrarSesion = {
-                                    usuarioActual = null
-                                    viendoCategorias = false
-                                    viendoRecordatorios = false
-                                    categoriaSeleccionada = null
-                                    registroSeleccionado = null
-                                    comparandoHistorial = false
-                                    exportandoHistorial = false
+                                    scope.launch {
+                                        auth.signOut()
+                                        usuarioActual = null
+                                        viendoCategorias = false
+                                        viendoRecordatorios = false
+                                        categoriaSeleccionada = null
+                                        registroSeleccionado = null
+                                        comparandoHistorial = false
+                                        exportandoHistorial = false
+                                    }
+                                },
                                 },
                             )
                         }

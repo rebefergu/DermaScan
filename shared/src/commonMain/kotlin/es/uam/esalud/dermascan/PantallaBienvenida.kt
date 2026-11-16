@@ -1,30 +1,17 @@
+
 package es.uam.esalud.dermascan
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import dev.gitlive.firebase.Firebase
+import dev.gitlive.firebase.auth.auth
+import kotlinx.coroutines.launch
 
 @Composable
 fun PantallaBienvenida(
@@ -33,6 +20,10 @@ fun PantallaBienvenida(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var mensajeAviso by remember { mutableStateOf<String?>(null) }
+    var cargando by remember { mutableStateOf(false) }
+
+    val scope = rememberCoroutineScope()
+    val auth = Firebase.auth
 
     Column(
         modifier = Modifier
@@ -41,17 +32,14 @@ fun PantallaBienvenida(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Spacer(Modifier.height(8.dp))
-
         Text(
-            text = "Bienvenido/a a DermaScan",
+            "Bienvenido/a a DermaScan",
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary,
         )
 
         Text(
-            text = "Tu herramienta de seguimiento visual e información educativa sobre el cuidado de la piel.",
-            style = MaterialTheme.typography.bodyLarge,
+            "Tu herramienta de seguimiento visual e información educativa sobre el cuidado de la piel.",
         )
 
         Card(
@@ -60,35 +48,13 @@ fun PantallaBienvenida(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
             ),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
+            Column(Modifier.padding(16.dp)) {
+                Text("⚠ Información y límites de uso")
                 Text(
-                    text = "⚠ Información y límites de uso",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = "Esta aplicación no emite diagnósticos médicos ni determina si una lesión es benigna o maligna. Ante síntomas urgentes o dudas clínicas, consulta siempre con un profesional sanitario.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    "Esta aplicación no emite diagnósticos médicos. Ante dudas clínicas, consulta con un profesional sanitario."
                 )
             }
         }
-
-        Button(
-            onClick = { onEntrarDemo("Usuario Invitado (Modo demostración)") },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("Entrar en modo demostración")
-        }
-
-        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-        Text(
-            text = "Acceso con cuenta",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.secondary,
-        )
 
         OutlinedTextField(
             value = email,
@@ -109,24 +75,80 @@ fun PantallaBienvenida(
 
         if (mensajeAviso != null) {
             Text(
-                text = mensajeAviso!!,
+                mensajeAviso!!,
                 color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
             )
         }
 
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !cargando,
+            onClick = {
+                if (email.isBlank() || password.length < 6) {
+                    mensajeAviso = "Introduce un correo válido y una contraseña de al menos 6 caracteres."
+                } else {
+                    scope.launch {
+                        cargando = true
+                        mensajeAviso = null
+                        try {
+                            auth.createUserWithEmailAndPassword(
+                                email.trim(),
+                                password,
+                            )
+                            onEntrarDemo(email.trim())
+                        } catch (e: Exception) {
+                            mensajeAviso = "No se pudo crear la cuenta. Comprueba el correo o si ya existe."
+                        } finally {
+                            cargando = false
+                        }
+                    }
+                }
+            },
+        ) {
+            Text("Crear cuenta")
+        }
+
         OutlinedButton(
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !cargando,
             onClick = {
                 if (email.isBlank() || password.isBlank()) {
-                    mensajeAviso = "Introduce un correo y contraseña de prueba, o usa el modo demostración."
+                    mensajeAviso = "Introduce tu correo y contraseña."
                 } else {
-                    mensajeAviso = null
-                    onEntrarDemo(email.trim())
+                    scope.launch {
+                        cargando = true
+                        mensajeAviso = null
+                        try {
+                            auth.signInWithEmailAndPassword(
+                                email.trim(),
+                                password,
+                            )
+                            onEntrarDemo(email.trim())
+                        } catch (e: Exception) {
+                            mensajeAviso = "No se pudo iniciar sesión. Comprueba tus datos."
+                        } finally {
+                            cargando = false
+                        }
+                    }
                 }
+            },
+        ) {
+            Text("Iniciar sesión")
+        }
+
+        if (cargando) {
+            CircularProgressIndicator()
+        }
+
+        HorizontalDivider()
+
+        TextButton(
+            onClick = {
+                onEntrarDemo("Usuario Invitado (Modo demostración)")
             },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Iniciar sesión / Registrarse")
+            Text("Entrar en modo demostración")
         }
     }
 }

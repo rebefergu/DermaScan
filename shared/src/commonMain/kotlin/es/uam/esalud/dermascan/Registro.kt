@@ -1,5 +1,9 @@
+
 package es.uam.esalud.dermascan
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class Registro(
     val id: Int,
     val fecha: String,
