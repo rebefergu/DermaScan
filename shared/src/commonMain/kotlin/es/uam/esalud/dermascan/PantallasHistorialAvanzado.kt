@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -214,22 +215,12 @@ fun ExportarHistorialScreen(
     var copiado by remember { mutableStateOf(false) }
 
     val textoResumen = remember(registros, usuarioActual) {
-        buildString {
-            appendLine("=== RESUMEN DE SEGUIMIENTO DERMASCAN ===")
-            appendLine("Usuario: $usuarioActual")
-            appendLine("Total de registros: ${registros.size}")
-            appendLine("Aviso: Documento informativo de seguimiento visual. No constituye diagnóstico médico.")
-            appendLine("----------------------------------------")
-            registros.forEach { reg ->
-                appendLine("Fecha: ${reg.fecha} | Zona: ${reg.zonaCorporal}")
-                appendLine("Categoría orientativa: ${reg.categoriaRelacionada}")
-                appendLine("Observaciones: ${reg.sintomas}")
-                if (reg.notas.isNotBlank()) appendLine("Notas: ${reg.notas}")
-                if (reg.fotoBase64.isNotEmpty()) appendLine("Foto: sí (se puede ver en la app DermaScan)")
-                appendLine("----------------------------------------")
-            }
-        }
+        construirResumen(registros, usuarioActual)
     }
+
+    val abrirEmail = rememberAbrirEmail()
+    var emailMedico by remember { mutableStateOf("") }
+    var avisoEmail by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -261,6 +252,64 @@ fun ExportarHistorialScreen(
         ) {
             Text(if (copiado) "✓ Resumen copiado al portapapeles" else "Copiar resumen al portapapeles")
         }
+
+        HorizontalDivider()
+
+        Text(
+            text = "Enviar a tu médico",
+            style = MaterialTheme.typography.titleMedium,
+        )
+
+        Text(
+            text = "Se abrirá tu app de correo con el resumen ya escrito. Revísalo y pulsa Enviar.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+
+        OutlinedTextField(
+            value = emailMedico,
+            onValueChange = {
+                emailMedico = it
+                avisoEmail = null
+            },
+            label = { Text("Email del médico o centro de salud") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Button(
+            onClick = {
+                if (!esEmailValido(emailMedico)) {
+                    avisoEmail = "Escribe un email válido, por ejemplo medico@hospital.es"
+                } else {
+                    val email = prepararEmail(
+                        destinatario = emailMedico,
+                        asunto = "Resumen de seguimiento DermaScan",
+                        registros = registros,
+                        usuario = usuarioActual,
+                    )
+                    // Copiamos siempre el resumen completo: así, si el correo no se abre
+                    // o el historial no cabe entero en el email, se puede pegar a mano.
+                    clipboardManager.setText(AnnotatedString(textoResumen))
+                    copiado = true
+                    avisoEmail = if (!abrirEmail(email.enlace)) {
+                        "No se ha podido abrir ninguna app de correo. El resumen está copiado: pégalo en un email a ${'$'}emailMedico."
+                    } else if (email.registrosOmitidos == 0) {
+                        "Se ha abierto tu app de correo con el resumen. Revísalo y pulsa Enviar."
+                    } else {
+                        "Se ha abierto tu app de correo con tus registros más recientes. Tu historial es largo y no cabe entero: pega el resumen completo al final del mensaje (ya está copiado) y pulsa Enviar."
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("✉ Enviar por email")
+        }
+
+        avisoEmail?.let { aviso ->
+            Text(aviso, style = MaterialTheme.typography.bodySmall)
+        }
+
+        HorizontalDivider()
 
         OutlinedTextField(
             value = textoResumen,
