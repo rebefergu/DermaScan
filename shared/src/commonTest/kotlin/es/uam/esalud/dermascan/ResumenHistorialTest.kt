@@ -1,5 +1,12 @@
 package es.uam.esalud.dermascan
 
+import es.uam.esalud.dermascan.datos.registrosDemo
+import es.uam.esalud.dermascan.logica.LONGITUD_MAXIMA_ENLACE_EMAIL
+import es.uam.esalud.dermascan.logica.codificarParaUrl
+import es.uam.esalud.dermascan.logica.construirEnlaceEmail
+import es.uam.esalud.dermascan.logica.construirResumen
+import es.uam.esalud.dermascan.logica.esEmailValido
+import es.uam.esalud.dermascan.logica.prepararEmail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

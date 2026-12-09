@@ -1,4 +1,4 @@
-package es.uam.esalud.dermascan
+package es.uam.esalud.dermascan.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +20,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import es.uam.esalud.dermascan.datos.Categoria
+import es.uam.esalud.dermascan.datos.categorias
 
 @Composable
 fun CategoriasScreen(onSeleccionar: (Categoria) -> Unit) {

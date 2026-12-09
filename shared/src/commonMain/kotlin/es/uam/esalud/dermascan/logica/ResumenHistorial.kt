@@ -1,4 +1,6 @@
-package es.uam.esalud.dermascan
+package es.uam.esalud.dermascan.logica
+
+import es.uam.esalud.dermascan.datos.Registro
 
 /**
  * Lógica de exportar el historial (sin interfaz, así se puede probar con tests).

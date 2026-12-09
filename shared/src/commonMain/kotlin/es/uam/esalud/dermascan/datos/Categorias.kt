@@ -1,4 +1,4 @@
-package es.uam.esalud.dermascan
+package es.uam.esalud.dermascan.datos
 
 data class Categoria(
     val nombre: String,

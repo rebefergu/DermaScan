@@ -1,25 +1,16 @@
 package es.uam.esalud.dermascan
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,19 +21,26 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.auth
+import es.uam.esalud.dermascan.datos.Categoria
+import es.uam.esalud.dermascan.datos.Registro
+import es.uam.esalud.dermascan.datos.RepositorioRegistros
+import es.uam.esalud.dermascan.datos.registrosDemo
+import es.uam.esalud.dermascan.ui.CategoriasScreen
+import es.uam.esalud.dermascan.ui.ColoresDermaScan
+import es.uam.esalud.dermascan.ui.CompararRegistrosScreen
+import es.uam.esalud.dermascan.ui.DetalleRegistro
+import es.uam.esalud.dermascan.ui.ExportarHistorialScreen
+import es.uam.esalud.dermascan.ui.FichaScreen
+import es.uam.esalud.dermascan.ui.HistorialScreen
+import es.uam.esalud.dermascan.ui.InicioScreen
+import es.uam.esalud.dermascan.ui.PantallaBienvenida
+import es.uam.esalud.dermascan.ui.PantallaRegistro
+import es.uam.esalud.dermascan.ui.PerfilScreen
+import es.uam.esalud.dermascan.ui.RecordatoriosScreen
 import kotlinx.coroutines.launch
-
-private val DermaColors = lightColorScheme(
-    primary = Color(0xFF2E9E7E),
-    secondary = Color(0xFF5B8DEF),
-    background = Color.White,
-    surface = Color.White,
-    primaryContainer = Color(0xFFD9F4EA),
-)
 
 enum class Pantalla(val titulo: String, val icono: String) {
     INICIO("Inicio", "🏠"),
@@ -53,7 +51,7 @@ enum class Pantalla(val titulo: String, val icono: String) {
 
 @Composable
 fun App() {
-    MaterialTheme(colorScheme = DermaColors) {
+    MaterialTheme(colorScheme = ColoresDermaScan) {
         val auth = remember { Firebase.auth }
         val scope = rememberCoroutineScope()
         var usuarioActual by remember { mutableStateOf(auth.currentUser?.email) }
@@ -236,89 +234,12 @@ fun App() {
                                     )
                                 }
                                 else -> {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .verticalScroll(rememberScrollState())
-                                            .padding(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        Text(
-                                            text = "Mis registros",
-                                            style = MaterialTheme.typography.headlineMedium,
-                                        )
-
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            OutlinedButton(
-                                                onClick = { comparandoHistorial = true },
-                                                modifier = Modifier.weight(1f),
-                                            ) {
-                                                Text("Comparar")
-                                            }
-                                            OutlinedButton(
-                                                onClick = { exportandoHistorial = true },
-                                                modifier = Modifier.weight(1f),
-                                            ) {
-                                                Text("Exportar resumen")
-                                            }
-                                        }
-
-                                        if (registros.isEmpty()) {
-                                            Text(
-                                                text = "Todavía no tienes registros. Añade uno desde Registrar.",
-                                                modifier = Modifier.padding(top = 16.dp),
-                                            )
-                                        } else {
-                                            registros.forEach { registro ->
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .clickable {
-                                                            registroSeleccionado = registro
-                                                        }
-                                                        .padding(vertical = 12.dp),
-                                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                                ) {
-                                                    if (registro.fotoBase64.isNotEmpty()) {
-                                                        FotoRegistro(
-                                                            fotoBase64 = registro.fotoBase64,
-                                                            modifier = Modifier.size(64.dp),
-                                                            recortar = true,
-                                                        )
-                                                    }
-                                                    Column(modifier = Modifier.weight(1f)) {
-                                                        Text(
-                                                            text = "${registro.fecha} · ${registro.zonaCorporal}",
-                                                            style = MaterialTheme.typography.titleMedium,
-                                                        )
-
-                                                        Text(
-                                                            text = registro.categoriaRelacionada,
-                                                            color = MaterialTheme.colorScheme.secondary,
-                                                            style = MaterialTheme.typography.labelMedium,
-                                                        )
-
-                                                        Text(
-                                                            text = registro.sintomas,
-                                                            maxLines = 2,
-                                                            modifier = Modifier.padding(top = 4.dp),
-                                                        )
-
-                                                        Text(
-                                                            text = "Ver detalle →",
-                                                            color = MaterialTheme.colorScheme.primary,
-                                                            style = MaterialTheme.typography.labelLarge,
-                                                            modifier = Modifier.padding(top = 4.dp),
-                                                        )
-                                                    }
-                                                }
-                                                HorizontalDivider()
-                                            }
-                                        }
-                                    }
+                                    HistorialScreen(
+                                        registros = registros,
+                                        onAbrirRegistro = { registroSeleccionado = it },
+                                        onComparar = { comparandoHistorial = true },
+                                        onExportar = { exportandoHistorial = true },
+                                    )
                                 }
                             }
                         }

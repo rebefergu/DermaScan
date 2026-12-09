@@ -1,4 +1,4 @@
-package es.uam.esalud.dermascan
+package es.uam.esalud.dermascan.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,6 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import es.uam.esalud.dermascan.BotonesFoto
+import es.uam.esalud.dermascan.FotoRegistro
+import es.uam.esalud.dermascan.datos.Registro
+import es.uam.esalud.dermascan.datos.categorias
 
 @Composable
 fun PantallaRegistro(

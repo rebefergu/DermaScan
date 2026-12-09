@@ -1,4 +1,4 @@
-package es.uam.esalud.dermascan
+package es.uam.esalud.dermascan.datos
 
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.firestore.firestore
