@@ -7,15 +7,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +35,7 @@ fun PantallaRegistro(
     var categoriaSeleccionada by remember { mutableStateOf(categorias.first().nombre) }
     var sintomas by remember { mutableStateOf("") }
     var notas by remember { mutableStateOf("") }
-    var nombreImagen by remember { mutableStateOf("") }
+    var fotoBase64 by remember { mutableStateOf("") }
     var errorMensaje by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -101,23 +102,24 @@ fun PantallaRegistro(
             minLines = 2,
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            OutlinedButton(
-                onClick = { nombreImagen = "captura_piel_$siguienteId.jpg" },
-            ) {
-                Text(if (nombreImagen.isEmpty()) "Adjuntar imagen de prueba" else "Cambiar imagen")
-            }
-        }
+        Text(
+            text = if (fotoBase64.isEmpty()) "Foto de la zona (opcional)" else "Foto de la zona (puedes cambiarla)",
+            style = MaterialTheme.typography.titleSmall,
+        )
 
-        if (nombreImagen.isNotEmpty()) {
-            Text(
-                text = "Imagen asociada: $nombreImagen",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
+        // Cámara/galería en Android, archivo en escritorio y web (ver Fotos.kt)
+        BotonesFoto(onFotoElegida = { fotoBase64 = it })
+
+        if (fotoBase64.isNotEmpty()) {
+            FotoRegistro(
+                fotoBase64 = fotoBase64,
+                modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
             )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { fotoBase64 = "" }) {
+                    Text("Quitar foto", color = MaterialTheme.colorScheme.error)
+                }
+            }
         }
 
         if (errorMensaje != null) {
@@ -144,7 +146,8 @@ fun PantallaRegistro(
                             categoriaRelacionada = categoriaSeleccionada,
                             sintomas = sintomas.trim(),
                             notas = notas.trim(),
-                            nombreImagen = nombreImagen,
+                            nombreImagen = if (fotoBase64.isEmpty()) "" else "foto_registro_$siguienteId.jpg",
+                            fotoBase64 = fotoBase64,
                         )
                     )
                 }

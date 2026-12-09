@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -272,37 +273,47 @@ fun App() {
                                             )
                                         } else {
                                             registros.forEach { registro ->
-                                                Column(
+                                                Row(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .clickable {
                                                             registroSeleccionado = registro
                                                         }
                                                         .padding(vertical = 12.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                                 ) {
-                                                    Text(
-                                                        text = "${registro.fecha} · ${registro.zonaCorporal}",
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                    )
+                                                    if (registro.fotoBase64.isNotEmpty()) {
+                                                        FotoRegistro(
+                                                            fotoBase64 = registro.fotoBase64,
+                                                            modifier = Modifier.size(64.dp),
+                                                            recortar = true,
+                                                        )
+                                                    }
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = "${registro.fecha} · ${registro.zonaCorporal}",
+                                                            style = MaterialTheme.typography.titleMedium,
+                                                        )
 
-                                                    Text(
-                                                        text = registro.categoriaRelacionada,
-                                                        color = MaterialTheme.colorScheme.secondary,
-                                                        style = MaterialTheme.typography.labelMedium,
-                                                    )
+                                                        Text(
+                                                            text = registro.categoriaRelacionada,
+                                                            color = MaterialTheme.colorScheme.secondary,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                        )
 
-                                                    Text(
-                                                        text = registro.sintomas,
-                                                        maxLines = 2,
-                                                        modifier = Modifier.padding(top = 4.dp),
-                                                    )
+                                                        Text(
+                                                            text = registro.sintomas,
+                                                            maxLines = 2,
+                                                            modifier = Modifier.padding(top = 4.dp),
+                                                        )
 
-                                                    Text(
-                                                        text = "Ver detalle →",
-                                                        color = MaterialTheme.colorScheme.primary,
-                                                        style = MaterialTheme.typography.labelLarge,
-                                                        modifier = Modifier.padding(top = 4.dp),
-                                                    )
+                                                        Text(
+                                                            text = "Ver detalle →",
+                                                            color = MaterialTheme.colorScheme.primary,
+                                                            style = MaterialTheme.typography.labelLarge,
+                                                            modifier = Modifier.padding(top = 4.dp),
+                                                        )
+                                                    }
                                                 }
                                                 HorizontalDivider()
                                             }

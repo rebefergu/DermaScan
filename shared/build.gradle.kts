@@ -50,6 +50,8 @@ kotlin {
             implementation(libs.compose.uiTooling)
             implementation(libs.androidx.room.runtime)
             implementation(libs.ktor.client.okhttp)
+            // Para abrir la cámara y la galería (rememberLauncherForActivityResult)
+            implementation(libs.androidx.activity.compose)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)

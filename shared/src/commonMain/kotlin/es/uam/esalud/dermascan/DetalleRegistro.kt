@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -54,15 +56,25 @@ fun DetalleRegistro(
             ) {
                 Text("Fecha: ${registro.fecha}", style = MaterialTheme.typography.titleMedium)
                 Text("Zona corporal: ${registro.zonaCorporal}", style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    text = if (registro.nombreImagen.isNotEmpty()) {
-                        "Imagen adjunta: ${registro.nombreImagen}"
-                    } else {
-                        "Sin imagen adjunta"
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
             }
+        }
+
+        Text("Foto", style = MaterialTheme.typography.titleMedium)
+        if (registro.fotoBase64.isNotEmpty()) {
+            FotoRegistro(
+                fotoBase64 = registro.fotoBase64,
+                modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp),
+            )
+        } else {
+            FotoRegistro(
+                fotoBase64 = "",
+                modifier = Modifier.fillMaxWidth().height(80.dp),
+                textoSinFoto = if (registro.nombreImagen.isNotEmpty()) {
+                    "Foto de ejemplo (${registro.nombreImagen}), sin imagen real"
+                } else {
+                    "Este registro no tiene foto"
+                },
+            )
         }
 
         Text("Categoría relacionada", style = MaterialTheme.typography.titleMedium)

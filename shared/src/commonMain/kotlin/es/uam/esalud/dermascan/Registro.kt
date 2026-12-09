@@ -12,6 +12,8 @@ data class Registro(
     val sintomas: String,
     val notas: String,
     val nombreImagen: String = "",
+    // Foto comprimida en JPEG y codificada en Base64 (ver Fotos.kt). Vacía = sin foto.
+    val fotoBase64: String = "",
 )
 
 val registrosDemo = listOf(

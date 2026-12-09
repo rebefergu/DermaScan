@@ -1,6 +1,9 @@
 package es.uam.esalud.dermascan
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -33,8 +37,25 @@ fun CompararRegistrosScreen(
     registros: List<Registro>,
     onVolver: () -> Unit,
 ) {
-    var registroA by remember { mutableStateOf(registros.getOrNull(2) ?: registros.firstOrNull()) }
-    var registroB by remember { mutableStateOf(registros.firstOrNull()) }
+    // Zonas distintas (sin importar mayúsculas), primero las que tienen más registros
+    val zonas = registros
+        .groupBy { claveZona(it.zonaCorporal) }
+        .values
+        .sortedByDescending { it.size }
+        .map { it.first().zonaCorporal.trim() }
+
+    var zonaElegida by remember { mutableStateOf<String?>(null) }
+    // Si aún no se ha tocado ninguna, se usa la zona con más registros
+    val zona = zonaElegida ?: zonas.firstOrNull()
+
+    // Registros de la zona elegida, del más antiguo al más reciente
+    val deLaZona = registros
+        .filter { zona != null && claveZona(it.zonaCorporal) == claveZona(zona) }
+        .sortedBy { claveFecha(it.fecha) }
+
+    // Al cambiar de zona se proponen el primero (antes) y el último (después)
+    var registroA by remember(zona) { mutableStateOf(deLaZona.firstOrNull()) }
+    var registroB by remember(zona) { mutableStateOf(deLaZona.lastOrNull()) }
 
     Column(
         modifier = Modifier
@@ -53,52 +74,101 @@ fun CompararRegistrosScreen(
         )
 
         Text(
-            text = "Selecciona dos registros (por ejemplo, de una misma zona en fechas distintas) para observar cambios visuales.",
+            text = "Elige una zona del cuerpo y compara sus fotos en fechas distintas para ver cómo cambia.",
             style = MaterialTheme.typography.bodyMedium,
         )
 
-        if (registros.size < 2) {
-            Text("Necesitas al menos 2 registros guardados para poder compararlos.")
+        if (registros.isEmpty()) {
+            Text("Todavía no tienes registros para comparar.")
         } else {
-            Text("1. Registro anterior (Antes):", style = MaterialTheme.typography.titleSmall)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                registros.forEach { reg ->
-                    FilterChip(
-                        selected = registroA?.id == reg.id,
-                        onClick = { registroA = reg },
-                        label = { Text("${reg.fecha} · ${reg.zonaCorporal}") },
-                    )
-                }
-            }
-
-            Text("2. Registro posterior (Después):", style = MaterialTheme.typography.titleSmall)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                registros.forEach { reg ->
-                    FilterChip(
-                        selected = registroB?.id == reg.id,
-                        onClick = { registroB = reg },
-                        label = { Text("${reg.fecha} · ${reg.zonaCorporal}") },
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(4.dp))
-
+            Text("1. Zona corporal:", style = MaterialTheme.typography.titleSmall)
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                TarjetaComparacion(
-                    titulo = "Antes",
-                    registro = registroA,
-                    modifier = Modifier.weight(1f),
-                )
-                TarjetaComparacion(
-                    titulo = "Después",
-                    registro = registroB,
-                    modifier = Modifier.weight(1f),
-                )
+                zonas.forEach { opcion ->
+                    val cantidad = registros.count { claveZona(it.zonaCorporal) == claveZona(opcion) }
+                    FilterChip(
+                        selected = zona?.let { claveZona(it) } == claveZona(opcion),
+                        onClick = { zonaElegida = opcion },
+                        label = { Text("$opcion ($cantidad)") },
+                    )
+                }
             }
+
+            // Línea de tiempo con todas las fotos de la zona
+            Text("Evolución de la zona (de más antigua a más reciente):", style = MaterialTheme.typography.titleSmall)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                deLaZona.forEach { reg ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        FotoRegistro(
+                            fotoBase64 = reg.fotoBase64,
+                            modifier = Modifier.size(90.dp),
+                            recortar = true,
+                        )
+                        Text(reg.fecha, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+
+            if (deLaZona.size < 2) {
+                Text(
+                    "Solo hay un registro de esta zona. Añade otro más adelante para poder comparar.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            } else {
+                Text("2. Registro anterior (Antes):", style = MaterialTheme.typography.titleSmall)
+                SelectorFechas(deLaZona, registroA) { registroA = it }
+
+                Text("3. Registro posterior (Después):", style = MaterialTheme.typography.titleSmall)
+                SelectorFechas(deLaZona, registroB) { registroB = it }
+
+                Spacer(Modifier.height(4.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    TarjetaComparacion(
+                        titulo = "Antes",
+                        registro = registroA,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TarjetaComparacion(
+                        titulo = "Después",
+                        registro = registroB,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+
+        Text(
+            text = "Aviso sanitario: la comparación es solo orientativa. Si notas cambios de tamaño, forma o color, consulta con un profesional.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun SelectorFechas(
+    registros: List<Registro>,
+    seleccionado: Registro?,
+    onSeleccionar: (Registro) -> Unit,
+) {
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        registros.forEach { reg ->
+            FilterChip(
+                selected = seleccionado?.id == reg.id,
+                onClick = { onSeleccionar(reg) },
+                label = { Text(if (reg.fotoBase64.isNotEmpty()) "📷 ${reg.fecha}" else reg.fecha) },
+            )
         }
     }
 }
@@ -121,12 +191,13 @@ private fun TarjetaComparacion(
         ) {
             Text(titulo, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             if (registro != null) {
+                FotoRegistro(
+                    fotoBase64 = registro.fotoBase64,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                    textoSinFoto = "Sin foto",
+                )
                 Text("Fecha: ${registro.fecha}", style = MaterialTheme.typography.labelLarge)
                 Text("Zona: ${registro.zonaCorporal}", style = MaterialTheme.typography.bodySmall)
-                Text(
-                    text = if (registro.nombreImagen.isNotEmpty()) "Foto: ${registro.nombreImagen}" else "Sin foto",
-                    style = MaterialTheme.typography.bodySmall,
-                )
                 Text("Síntomas: ${registro.sintomas}", style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -154,7 +225,7 @@ fun ExportarHistorialScreen(
                 appendLine("Categoría orientativa: ${reg.categoriaRelacionada}")
                 appendLine("Observaciones: ${reg.sintomas}")
                 if (reg.notas.isNotBlank()) appendLine("Notas: ${reg.notas}")
-                if (reg.nombreImagen.isNotBlank()) appendLine("Imagen asociada: ${reg.nombreImagen}")
+                if (reg.fotoBase64.isNotEmpty()) appendLine("Foto: sí (se puede ver en la app DermaScan)")
                 appendLine("----------------------------------------")
             }
         }
